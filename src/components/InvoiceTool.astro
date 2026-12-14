@@ -1,0 +1,706 @@
+---
+/**
+ * Invoice generator engine, shared by the English and Arabic editions.
+ *
+ * The page around it supplies the prose, FAQs and layout; this component owns the form,
+ * the live preview and the export logic. Every visible string comes from
+ * `src/data/invoice.ts`, so an Arabic invoice never mixes in an English caption.
+ */
+import { INVOICE_CSS } from "../data/invoiceCss";
+import { currencies, invoiceText, type InvoiceLocale } from "../data/invoice";
+
+interface Props {
+  locale?: InvoiceLocale;
+}
+
+const { locale = "en" } = Astro.props;
+const t = invoiceText[locale];
+const dir = locale === "ar" ? "rtl" : "ltr";
+---
+
+<div class="panel" id="inv-root" data-locale={locale} dir={dir}>
+  <div class="panel__body">
+    <div class="inv-app">
+      <form id="inv-form" class="inv-form" novalidate dir={dir}>
+        <fieldset class="fieldset">
+          <legend>{t.businessLegend}</legend>
+          <div class="field-grid">
+            <div class="field">
+              <label for="inv-biz-name">{t.businessName}</label>
+              <input id="inv-biz-name" type="text" autocomplete="organization" placeholder={t.phBizName} />
+            </div>
+            <div class="field">
+              <label for="inv-biz-email">{t.email}</label>
+              <input id="inv-biz-email" type="email" autocomplete="email" placeholder={t.phBizEmail} />
+            </div>
+            <div class="field">
+              <label for="inv-biz-phone">{t.phone} <span style="font-weight:400">{t.optional}</span></label>
+              <input id="inv-biz-phone" type="tel" autocomplete="tel" placeholder={t.phBizPhone} />
+            </div>
+            <div class="field inv-field--wide">
+              <label for="inv-biz-address">{t.address}</label>
+              <textarea id="inv-biz-address" rows="3" placeholder={t.phBizAddress}></textarea>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>{t.billToLegend}</legend>
+          <div class="field-grid">
+            <div class="field">
+              <label for="inv-client-name">{t.clientName}</label>
+              <input id="inv-client-name" type="text" autocomplete="organization" placeholder={t.phClientName} />
+            </div>
+            <div class="field">
+              <label for="inv-client-email">{t.clientEmail} <span style="font-weight:400">{t.optional}</span></label>
+              <input id="inv-client-email" type="email" placeholder={t.phClientEmail} />
+            </div>
+            <div class="field inv-field--wide">
+              <label for="inv-client-address">{t.clientAddress}</label>
+              <textarea id="inv-client-address" rows="3" placeholder={t.phClientAddress}></textarea>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>{t.detailsLegend}</legend>
+          <div class="field-grid">
+            <div class="field">
+              <label for="inv-number">{t.invoiceNumber}</label>
+              <input id="inv-number" type="text" />
+            </div>
+            <div class="field">
+              <label for="inv-issue">{t.issueDate}</label>
+              <input id="inv-issue" type="date" />
+            </div>
+            <div class="field">
+              <label for="inv-due">{t.dueDate}</label>
+              <input id="inv-due" type="date" />
+            </div>
+            <div class="field">
+              <label for="inv-currency">{t.currency}</label>
+              <select id="inv-currency">
+                {currencies.map((currency) => (
+                  <option value={currency.code}>{currency.code} — {currency[locale]}</option>
+                ))}
+              </select>
+            </div>
+            <div class="field">
+              <label for="inv-tax-label">{t.taxLabel}</label>
+              <input id="inv-tax-label" type="text" value={locale === "ar" ? "ضريبة" : "Tax"} />
+            </div>
+            <div class="field">
+              <label for="inv-tax-rate">{t.taxRate}</label>
+              <input id="inv-tax-rate" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="0" />
+            </div>
+            <div class="field">
+              <label for="inv-discount">{t.discount} <span style="font-weight:400">{t.amountWord}</span></label>
+              <input id="inv-discount" type="number" min="0" step="0.01" inputmode="decimal" value="0" />
+            </div>
+          </div>
+          <p class="inv-hint">{t.taxHint}</p>
+          {
+            locale === "ar" && (
+              <label class="check" style="margin-top:0.4rem">
+                <input id="inv-arabic-digits" type="checkbox" />
+                {t.arabicDigitsToggle}
+              </label>
+            )
+          }
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>{t.lineItemsLegend}</legend>
+          <div id="inv-items" class="inv-items"></div>
+          <button class="btn btn--ghost btn--sm" type="button" id="inv-add-item">{t.addItem}</button>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>{t.notesLegend}</legend>
+          <div class="field-grid">
+            <div class="field">
+              <label for="inv-notes">{t.notesLabel} <span style="font-weight:400">{t.optional}</span></label>
+              <textarea id="inv-notes" rows="3" placeholder={t.phNotes}></textarea>
+            </div>
+            <div class="field">
+              <label for="inv-terms">{t.termsLabel} <span style="font-weight:400">{t.optional}</span></label>
+              <textarea id="inv-terms" rows="3" placeholder={t.phTerms}></textarea>
+            </div>
+          </div>
+          <label class="check" style="margin-top:0.5rem">
+            <input id="inv-credit" type="checkbox" checked />
+            {t.creditToggle}
+          </label>
+        </fieldset>
+      </form>
+
+      <div class="inv-preview-wrap">
+        <div class="inv-preview-bar">
+          <span class="inv-preview-bar__label">{t.livePreview}</span>
+          <div class="inv-actions">
+            <button class="btn btn--primary btn--sm" type="button" id="inv-print">{t.print}</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="inv-html">{t.downloadHtml}</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="inv-json">{t.saveJson}</button>
+            <button class="btn btn--ghost btn--sm" type="button" id="inv-load-btn">{t.loadJson}</button>
+            <button class="btn btn--danger btn--sm" type="button" id="inv-blank">{t.startBlank}</button>
+            <input id="inv-file" type="file" accept=".json,application/json" hidden />
+          </div>
+        </div>
+        <p class="inv-status" id="inv-status" role="status" aria-live="polite"></p>
+        <div class="inv-paper">
+          <div id="inv-preview" aria-label={t.livePreview}></div>
+        </div>
+        <p class="inv-hint" style="margin-top:0.65rem">{t.previewHint}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel__foot">{t.panelFoot}</div>
+</div>
+
+<style is:global set:html={INVOICE_CSS}></style>
+
+<script>
+  import { INVOICE_CSS } from "../data/invoiceCss";
+  import {
+    invoiceText,
+    type InvoiceData,
+    type InvoiceItem,
+    type InvoiceLocale,
+  } from "../data/invoice";
+
+  const root = document.getElementById("inv-root");
+  const locale: InvoiceLocale = root?.dataset.locale === "ar" ? "ar" : "en";
+  const t = invoiceText[locale];
+  const docDir = locale === "ar" ? "rtl" : "ltr";
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  const input = (id: string) => $<HTMLInputElement>(id);
+  const select = (id: string) => $<HTMLSelectElement>(id);
+  const digitsInput = document.getElementById("inv-arabic-digits") as HTMLInputElement | null;
+
+  const preview = $("inv-preview");
+  const itemsEl = $("inv-items");
+  const statusEl = $("inv-status");
+
+  const toNumber = (value: unknown): number => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const clamp = (value: number, min: number, max: number): number =>
+    Math.min(max, Math.max(min, value));
+
+  const todayISO = (): string => {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 10);
+  };
+
+  const addDays = (iso: string, days: number): string => {
+    const [year, month, day] = iso.split("-").map(Number);
+    if (!year || !month || !day) return iso;
+    const date = new Date(year, month - 1, day + days);
+    const m = String(date.getMonth() + 1).padStart(2, "0");
+    const d = String(date.getDate()).padStart(2, "0");
+    return `${date.getFullYear()}-${m}-${d}`;
+  };
+
+  const esc = (value: unknown): string =>
+    String(value ?? "").replace(
+      /[&<>"']/g,
+      (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char] as string
+    );
+  const multiline = (value: unknown): string => esc(value).replace(/\r?\n/g, "<br>");
+
+  /**
+   * Digits: Western by default even in Arabic, because these amounts get copied into
+   * bank transfers and matched against statements. ٠١٢٣ is one checkbox away.
+   */
+  const digitsLocale = (): string => (locale === "ar" && digitsInput?.checked ? "ar-EG" : "en-US");
+
+  /** Dates need the Arabic month names, but the digits follow the same choice. */
+  const dateLocale = (): string => {
+    if (locale !== "ar") return "en-GB";
+    // ar-LY defaults to Latin digits, so the Arabic-Indic case must ask for them.
+    return digitsInput?.checked ? "ar-LY-u-ca-gregory-nu-arab" : "ar-LY-u-ca-gregory-nu-latn";
+  };
+
+  const currencySymbol = (currency: string): string => {
+    try {
+      const parts = new Intl.NumberFormat(locale === "ar" ? "ar-LY" : "en-US", {
+        style: "currency",
+        currency,
+        currencyDisplay: "narrowSymbol",
+      }).formatToParts(0);
+      return parts.find((part) => part.type === "currency")?.value ?? currency;
+    } catch {
+      return currency;
+    }
+  };
+
+  const money = (value: number, currency: string): string => {
+    const safe = Number.isFinite(value) ? value : 0;
+    const symbol = currencySymbol(currency);
+    let digits = 2;
+    try {
+      digits = new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits;
+    } catch {
+      digits = 2;
+    }
+    const amount = new Intl.NumberFormat(digitsLocale(), {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }).format(safe);
+    return locale === "ar" ? `${amount} ${symbol}` : `${symbol}${amount}`;
+  };
+
+  const formatDate = (iso: string): string => {
+    if (!iso) return t.dash;
+    const [year, month, day] = iso.split("-").map(Number);
+    if (!year || !month || !day) return iso;
+    return new Date(year, month - 1, day).toLocaleDateString(dateLocale(), {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const formatQty = (value: number): string =>
+    Number.isInteger(value)
+      ? value.toLocaleString(digitsLocale())
+      : value.toLocaleString(digitsLocale(), { maximumFractionDigits: 3 });
+
+  const formatRate = (value: number): string =>
+    value.toLocaleString(digitsLocale(), { maximumFractionDigits: 2 });
+
+  const blankItem = (): InvoiceItem => ({ description: "", qty: 1, rate: 0 });
+
+  const demoData = (): InvoiceData => {
+    const issue = todayISO();
+    return {
+      business: { ...t.demo.business },
+      client: { ...t.demo.client },
+      meta: {
+        number: `INV-${issue.slice(0, 4)}-0001`,
+        issue,
+        due: addDays(issue, 14),
+        currency: locale === "ar" ? "LYD" : "USD",
+        taxLabel: t.demo.meta.taxLabel,
+        taxRate: t.demo.meta.taxRate,
+        discount: 0,
+        notes: t.demo.meta.notes,
+        terms: t.demo.meta.terms,
+        credit: true,
+        arabicDigits: false,
+      },
+      items: t.demo.items.map((item) => ({ ...item })),
+    };
+  };
+
+  const blankData = (): InvoiceData => {
+    const issue = todayISO();
+    return {
+      business: { name: "", email: "", phone: "", address: "" },
+      client: { name: "", email: "", address: "" },
+      meta: {
+        number: `INV-${issue.slice(0, 4)}-0001`,
+        issue,
+        due: addDays(issue, 14),
+        currency: locale === "ar" ? "LYD" : "USD",
+        taxLabel: locale === "ar" ? "ضريبة" : "Tax",
+        taxRate: 0,
+        discount: 0,
+        notes: "",
+        terms: "",
+        credit: true,
+        arabicDigits: false,
+      },
+      items: [blankItem()],
+    };
+  };
+
+  let items: InvoiceItem[] = [];
+
+  const normalizeItem = (value: unknown): InvoiceItem => {
+    const item = (value ?? {}) as Partial<InvoiceItem>;
+    return {
+      description: String(item.description ?? "").slice(0, 300),
+      qty: Math.max(0, toNumber(item.qty)),
+      rate: Math.max(0, toNumber(item.rate)),
+    };
+  };
+
+  const setValue = (id: string, value: unknown): void => {
+    const node = document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null;
+    if (node) node.value = value == null ? "" : String(value);
+  };
+
+  const applyData = (data: Partial<InvoiceData>): void => {
+    const business = data.business ?? ({} as InvoiceData["business"]);
+    const client = data.client ?? ({} as InvoiceData["client"]);
+    const meta = data.meta ?? ({} as InvoiceData["meta"]);
+
+    setValue("inv-biz-name", business.name);
+    setValue("inv-biz-email", business.email);
+    setValue("inv-biz-phone", business.phone);
+    setValue("inv-biz-address", business.address);
+
+    setValue("inv-client-name", client.name);
+    setValue("inv-client-email", client.email);
+    setValue("inv-client-address", client.address);
+
+    const issue = /^\d{4}-\d{2}-\d{2}$/.test(String(meta.issue ?? "")) ? String(meta.issue) : todayISO();
+    setValue("inv-number", meta.number || `INV-${issue.slice(0, 4)}-0001`);
+    setValue("inv-issue", issue);
+    setValue("inv-due", /^\d{4}-\d{2}-\d{2}$/.test(String(meta.due ?? "")) ? String(meta.due) : addDays(issue, 14));
+
+    const currencyCode = String(meta.currency ?? "USD");
+    const currencyExists = Array.from(select("inv-currency").options).some((option) => option.value === currencyCode);
+    setValue("inv-currency", currencyExists ? currencyCode : "USD");
+
+    setValue("inv-tax-label", meta.taxLabel || (locale === "ar" ? "ضريبة" : "Tax"));
+    setValue("inv-tax-rate", clamp(toNumber(meta.taxRate), 0, 100));
+    setValue("inv-discount", Math.max(0, toNumber(meta.discount)));
+    setValue("inv-notes", meta.notes);
+    setValue("inv-terms", meta.terms);
+    input("inv-credit").checked = meta.credit !== false;
+    if (digitsInput) digitsInput.checked = Boolean(meta.arabicDigits);
+
+    const incoming = Array.isArray(data.items) ? data.items : [];
+    items = incoming.length ? incoming.map(normalizeItem) : [blankItem()];
+    renderItems();
+    renderPreview();
+  };
+
+  const collect = (): InvoiceData => ({
+    business: {
+      name: input("inv-biz-name").value.trim(),
+      email: input("inv-biz-email").value.trim(),
+      phone: input("inv-biz-phone").value.trim(),
+      address: $<HTMLTextAreaElement>("inv-biz-address").value.trim(),
+    },
+    client: {
+      name: input("inv-client-name").value.trim(),
+      email: input("inv-client-email").value.trim(),
+      address: $<HTMLTextAreaElement>("inv-client-address").value.trim(),
+    },
+    meta: {
+      number: input("inv-number").value.trim(),
+      issue: input("inv-issue").value,
+      due: input("inv-due").value,
+      currency: select("inv-currency").value,
+      taxLabel: input("inv-tax-label").value.trim() || (locale === "ar" ? "ضريبة" : "Tax"),
+      taxRate: clamp(toNumber(input("inv-tax-rate").value), 0, 100),
+      discount: Math.max(0, toNumber(input("inv-discount").value)),
+      notes: $<HTMLTextAreaElement>("inv-notes").value.trim(),
+      terms: $<HTMLTextAreaElement>("inv-terms").value.trim(),
+      credit: input("inv-credit").checked,
+      arabicDigits: Boolean(digitsInput?.checked),
+    },
+    items: items.map((item) => ({
+      description: item.description.trim(),
+      qty: Math.max(0, toNumber(item.qty)),
+      rate: Math.max(0, toNumber(item.rate)),
+    })),
+  });
+
+  const totals = (data: InvoiceData) => {
+    const subtotal = data.items.reduce((sum, item) => sum + item.qty * item.rate, 0);
+    const discount = clamp(data.meta.discount, 0, subtotal);
+    const taxable = subtotal - discount;
+    const tax = (taxable * data.meta.taxRate) / 100;
+    return { subtotal, discount, taxable, tax, total: taxable + tax };
+  };
+
+  const invoiceHtml = (data: InvoiceData): string => {
+    const currency = data.meta.currency;
+    const { subtotal, discount, tax, total } = totals(data);
+    const visibleItems = data.items.filter((item) => item.description || item.rate > 0);
+
+    const rows = visibleItems
+      .map(
+        (item) => `<tr>
+          <td class="inv-table__desc">${esc(item.description || t.fallbackItem)}</td>
+          <td class="inv-num">${formatQty(item.qty)}</td>
+          <td class="inv-num">${money(item.rate, currency)}</td>
+          <td class="inv-num">${money(item.qty * item.rate, currency)}</td>
+        </tr>`
+      )
+      .join("");
+
+    const table = rows
+      ? `<table class="inv-table">
+          <thead><tr><th>${t.thDescription}</th><th class="inv-num">${t.thQty}</th><th class="inv-num">${t.thRate}</th><th class="inv-num">${t.thAmount}</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`
+      : `<table class="inv-table"><tbody><tr><td class="inv-table__empty" colspan="4">${t.emptyRow}</td></tr></tbody></table>`;
+
+    const contact = [data.business.email, data.business.phone].filter(Boolean).join("\n");
+    const discountRow =
+      discount > 0
+        ? `<div class="inv-total-row"><span>${t.discountRow}</span><span>−${money(discount, currency)}</span></div>`
+        : "";
+    const taxRow =
+      data.meta.taxRate > 0
+        ? `<div class="inv-total-row"><span>${esc(data.meta.taxLabel)} (${formatRate(data.meta.taxRate)}%)</span><span>${money(tax, currency)}</span></div>`
+        : "";
+    const notesBlock = data.meta.notes
+      ? `<h3>${t.notesHeading}</h3><p>${multiline(data.meta.notes)}</p>`
+      : "";
+    const termsBlock = data.meta.terms
+      ? `<h3>${t.termsHeading}</h3><p>${multiline(data.meta.terms)}</p>`
+      : "";
+    const leftColumn =
+      notesBlock || termsBlock
+        ? `<div class="inv-doc__notes">${notesBlock}${termsBlock}</div>`
+        : `<div class="inv-doc__notes"></div>`;
+    const creditHref =
+      locale === "ar" ? "https://tools.ly/ar/منشئ-الفواتير/" : "https://tools.ly/invoice-generator/";
+    const credit = data.meta.credit
+      ? `<div class="inv-doc__credit">${t.creditLine} <a href="${creditHref}">Tools.ly</a></div>`
+      : "";
+
+    return `<article class="inv-doc" dir="${docDir}" lang="${locale}">
+      <div class="inv-doc__top">
+        <div>
+          <div class="inv-doc__biz">${esc(data.business.name || t.fallbackBusiness)}</div>
+          ${data.business.address ? `<div class="inv-doc__contact">${multiline(data.business.address)}</div>` : ""}
+          ${contact ? `<div class="inv-doc__contact">${multiline(contact)}</div>` : ""}
+        </div>
+        <div class="inv-doc__stamp">
+          <div class="inv-doc__word">${t.invoiceWord}</div>
+          <div class="inv-doc__number">${esc(data.meta.number || t.fallbackNumber)}</div>
+        </div>
+      </div>
+
+      <div class="inv-doc__parties">
+        <div>
+          <div class="inv-doc__label">${t.billedTo}</div>
+          <div class="inv-doc__biz" style="font-size:0.9rem">${esc(data.client.name || t.fallbackClient)}</div>
+          ${data.client.address ? `<div class="inv-doc__contact">${multiline(data.client.address)}</div>` : ""}
+          ${data.client.email ? `<div class="inv-doc__contact">${esc(data.client.email)}</div>` : ""}
+        </div>
+        <div class="inv-doc__dates">
+          <div><span>${t.docIssue}</span><strong>${formatDate(data.meta.issue)}</strong></div>
+          <div><span>${t.docDue}</span><strong>${formatDate(data.meta.due)}</strong></div>
+        </div>
+      </div>
+
+      ${table}
+
+      <div class="inv-doc__bottom">
+        ${leftColumn}
+        <div class="inv-totals">
+          <div class="inv-total-row"><span>${t.subtotal}</span><span>${money(subtotal, currency)}</span></div>
+          ${discountRow}
+          ${taxRow}
+          <div class="inv-total-row inv-total-row--grand"><span>${t.totalDue}</span><span>${money(total, currency)}</span></div>
+        </div>
+      </div>
+      ${credit}
+    </article>`;
+  };
+
+  const renderPreview = (): void => {
+    preview.innerHTML = invoiceHtml(collect());
+  };
+
+  const renderItems = (): void => {
+    const currency = select("inv-currency").value;
+    itemsEl.innerHTML = items
+      .map(
+        (item, index) => `<div class="inv-item-row" data-index="${index}">
+          <div class="field inv-item-row__desc">
+            <label for="inv-item-desc-${index}">${t.itemDescription}</label>
+            <input id="inv-item-desc-${index}" data-field="description" type="text" value="${esc(item.description)}" placeholder="${t.phItem}" />
+          </div>
+          <div class="field">
+            <label for="inv-item-qty-${index}">${t.qty}</label>
+            <input id="inv-item-qty-${index}" data-field="qty" type="number" min="0" step="0.01" inputmode="decimal" value="${item.qty}" />
+          </div>
+          <div class="field">
+            <label for="inv-item-rate-${index}">${t.rate}</label>
+            <input id="inv-item-rate-${index}" data-field="rate" type="number" min="0" step="0.01" inputmode="decimal" value="${item.rate}" />
+          </div>
+          <div class="inv-item-row__total" data-row-total>${money(item.qty * item.rate, currency)}</div>
+          <button class="btn btn--danger btn--sm inv-item-row__remove" type="button" data-remove="${index}" aria-label="${t.removeItem} ${index + 1}">×</button>
+        </div>`
+      )
+      .join("");
+  };
+
+  let statusTimer: number | undefined;
+  const status = (message: string): void => {
+    statusEl.textContent = message;
+    if (statusTimer) window.clearTimeout(statusTimer);
+    statusTimer = window.setTimeout(() => {
+      statusEl.textContent = "";
+    }, 5000);
+  };
+
+  const standaloneDocument = (data: InvoiceData): string => {
+    const title = [data.meta.number || t.invoiceWord, data.business.name].filter(Boolean).join(" — ");
+    return `<!doctype html>
+<html lang="${locale}" dir="${docDir}">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>${esc(title || t.invoiceWord)}</title>
+<style>
+${INVOICE_CSS}
+@page { size: A4; margin: 14mm; }
+html, body { margin: 0; padding: 0; background: #eef1f7; }
+body { padding: 24px 16px; }
+@media print {
+  html, body { background: #ffffff; }
+  body { padding: 0; }
+}
+</style>
+</head>
+<body>
+${invoiceHtml(data)}
+</body>
+</html>`;
+  };
+
+  const download = (filename: string, mime: string, content: string): void => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+
+  const safeFilename = (value: string): string =>
+    value.replace(/[^a-z0-9._-]+/gi, "-").replace(/^-+|-+$/g, "") || "invoice";
+
+  const readFile = (file: File): void => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result ?? ""));
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("shape");
+        applyData(parsed as Partial<InvoiceData>);
+        status(t.statusLoaded);
+      } catch {
+        status(t.statusInvalid);
+      }
+    };
+    reader.onerror = () => status(t.statusFileError);
+    reader.readAsText(file);
+  };
+
+  $("inv-form").addEventListener("submit", (event) => event.preventDefault());
+
+  $("inv-form").addEventListener("input", (event) => {
+    if ((event.target as HTMLElement).closest("#inv-items")) return;
+    renderPreview();
+  });
+
+  digitsInput?.addEventListener("change", () => {
+    renderItems();
+    renderPreview();
+  });
+
+  select("inv-currency").addEventListener("change", () => {
+    renderItems();
+    renderPreview();
+  });
+
+  itemsEl.addEventListener("input", (event) => {
+    const target = event.target as HTMLInputElement;
+    const row = target.closest(".inv-item-row") as HTMLElement | null;
+    if (!row) return;
+    const index = Number(row.dataset.index);
+    const item = items[index];
+    if (!item) return;
+    const field = target.dataset.field;
+    if (field === "description") item.description = target.value;
+    else if (field === "qty") item.qty = Math.max(0, toNumber(target.value));
+    else if (field === "rate") item.rate = Math.max(0, toNumber(target.value));
+    const rowTotal = row.querySelector("[data-row-total]");
+    if (rowTotal) rowTotal.textContent = money(item.qty * item.rate, select("inv-currency").value);
+    renderPreview();
+  });
+
+  itemsEl.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest("[data-remove]") as HTMLElement | null;
+    if (!button) return;
+    items.splice(Number(button.dataset.remove), 1);
+    if (!items.length) items.push(blankItem());
+    renderItems();
+    renderPreview();
+  });
+
+  $("inv-add-item").addEventListener("click", () => {
+    items.push(blankItem());
+    renderItems();
+    renderPreview();
+    const rows = itemsEl.querySelectorAll(".inv-item-row");
+    (rows[rows.length - 1]?.querySelector("input") as HTMLInputElement | null)?.focus();
+  });
+
+  $("inv-print").addEventListener("click", () => {
+    const data = collect();
+    if (!data.business.name) status(t.statusBusinessTip);
+    const doc = standaloneDocument(data);
+    const win = window.open("", "_blank");
+
+    if (win) {
+      win.opener = null;
+      win.document.open();
+      win.document.write(doc);
+      win.document.close();
+      window.setTimeout(() => {
+        win.focus();
+        win.print();
+      }, 300);
+      return;
+    }
+
+    // Pop-ups blocked (common in in-app browsers): print from a hidden iframe instead.
+    const frame = document.createElement("iframe");
+    frame.setAttribute("aria-hidden", "true");
+    frame.setAttribute("tabindex", "-1");
+    frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
+    frame.srcdoc = doc;
+    frame.onload = () => {
+      frame.contentWindow?.focus();
+      frame.contentWindow?.print();
+      window.setTimeout(() => frame.remove(), 60000);
+    };
+    document.body.appendChild(frame);
+    status(t.statusPrintOpened);
+  });
+
+  $("inv-html").addEventListener("click", () => {
+    const data = collect();
+    download(`${safeFilename(data.meta.number || "invoice")}.html`, "text/html;charset=utf-8", standaloneDocument(data));
+    status(t.statusHtml);
+  });
+
+  $("inv-json").addEventListener("click", () => {
+    const data = collect();
+    download(`${safeFilename(data.meta.number || "invoice")}.json`, "application/json", JSON.stringify(data, null, 2));
+    status(t.statusJson);
+  });
+
+  $("inv-load-btn").addEventListener("click", () => input("inv-file").click());
+  input("inv-file").addEventListener("change", () => {
+    const file = input("inv-file").files?.[0];
+    if (file) readFile(file);
+    input("inv-file").value = "";
+  });
+
+  $("inv-blank").addEventListener("click", () => {
+    applyData(blankData());
+    status(t.statusCleared);
+    input("inv-biz-name").focus();
+  });
+
+  applyData(demoData());
+</script>

@@ -38,6 +38,7 @@ export interface Tool {
 
 export type CategoryId =
   | "math"
+  | "business"
   | "convert"
   | "text"
   | "color"
@@ -56,6 +57,7 @@ export interface Category {
 
 export const categories: Category[] = [
   { id: "math", label: "Calculators", blurb: "Numbers, percentages, statistics and everyday math." },
+  { id: "business", label: "Business & money", blurb: "Invoices, quotes and everyday business paperwork." },
   { id: "convert", label: "Converters", blurb: "Units, currencies, formats and data sizes." },
   { id: "text", label: "Text & writing", blurb: "Draft, clean up, count and transform text." },
   { id: "color", label: "Color & design", blurb: "Palettes, contrast, fonts and CSS helpers." },
@@ -85,6 +87,7 @@ export type IconName =
   | "qr"
   | "timer"
   | "file"
+  | "receipt"
   | "wave"
   | "grid"
   | "lock"
@@ -429,6 +432,25 @@ export const newTools: Tool[] = [
     keywords: ["qr", "barcode", "wifi", "link"],
     published: "2026-10-12",
     publishedTime: "15:56",
+  },
+  {
+    slug: "invoice-generator",
+    title: "Free Invoice Generator",
+    description: "Create a professional invoice, print it or save it as a PDF — no account, no upload.",
+    category: "business",
+    icon: "receipt",
+    status: "live",
+    keywords: [
+      "invoice",
+      "invoice generator",
+      "invoice template",
+      "receipt",
+      "billing",
+      "pdf invoice",
+      "freelance invoice",
+    ],
+    published: "2026-12-02",
+    publishedTime: "10:15",
   },
 ];
 

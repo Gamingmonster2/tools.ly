@@ -1,0 +1,205 @@
+---
+import ToolLayout from "../layouts/ToolLayout.astro";
+import Icon from "../components/Icon.astro";
+import InvoiceTool from "../components/InvoiceTool.astro";
+import { allTools } from "../data/tools";
+
+const tool = allTools.find((t) => t.slug === "invoice-generator")!;
+
+
+const faqs = [
+  {
+    q: "Is this invoice generator really free?",
+    a: "Yes. There is no account, no trial, no paywall and no watermark stamped across your invoice. The small “Created with Tools.ly” line at the bottom is switched on by default because it helps other people find the tool, but you can untick it before printing and it disappears from the document.",
+  },
+  {
+    q: "Does my invoice data get uploaded anywhere?",
+    a: "No. The form, the arithmetic and the preview all run as plain JavaScript in this browser tab. There is no server endpoint, no analytics call and no third-party script on the page. Two consequences follow: your client details never leave your device, and nothing is saved automatically — use Save JSON or Download HTML if you want to keep a copy after closing the tab.",
+  },
+  {
+    q: "Is a self-made invoice legally valid?",
+    a: "In most countries a business may issue its own invoice, and a document you produce yourself can be perfectly valid. What makes it valid is the information it carries and whether it meets local rules, not which app produced it. This page is a document builder, not legal or tax advice: if you are VAT-registered or invoicing across a border, check the requirements published by your tax authority.",
+  },
+  {
+    q: "What should every invoice include?",
+    a: "At a minimum: who is selling and who is buying, a unique invoice number, the issue date, a clear description of what was supplied, the quantity and unit price, the total, and how and when to pay. Tax-registered businesses usually add a tax identification number and a separate tax line. Many jurisdictions also require the due date and the currency, which is why both are on the form above.",
+  },
+  {
+    q: "Can I use it for VAT or GST invoices?",
+    a: "You can set the tax label and rate, and the tax line is calculated on the discounted subtotal. What it deliberately does not do is handle several tax rates on one invoice, per-line tax categories, reverse-charge notes, or a full tax-number block for both parties. If you need those, this tool is still useful as a first draft but a local accounting system will keep you compliant with less effort.",
+  },
+  {
+    q: "How do I turn the invoice into a PDF?",
+    a: "Choose Print / Save PDF. A clean copy of the invoice opens in its own window and the browser print dialog appears; pick “Save as PDF” as the destination. The document is sized for A4 with 14 mm margins. Download HTML produces the same invoice as a single self-contained file you can archive, email or print later, which is handy when the recipient needs a copy rather than an attachment.",
+  },
+  {
+    q: "Can I save an invoice and reuse it next month?",
+    a: "Yes. Save JSON stores the entire invoice — business details, client, line items, tax rate, notes and currency — as a small text file on your device. Load JSON restores it exactly. To issue the next invoice, load the file, change the number and dates, adjust the line items and print again.",
+  },
+  {
+    q: "Does it work without an internet connection?",
+    a: "Yes, once the page has loaded. The page uses no external fonts, scripts or images, so the editor, the preview and the print window keep working offline. In practice you can prepare an invoice on a plane or on a locked-down machine that blocks third-party services.",
+  },
+];
+
+const sources = [
+  {
+    label: "GOV.UK — VAT invoices",
+    href: "https://www.gov.uk/vat-invoices",
+    note: "what a UK VAT invoice must show, including the tax-number and numbering rules",
+  },
+  {
+    label: "European Commission — VAT invoicing rules",
+    href: "https://taxation-customs.ec.europa.eu/taxation/vat/vat-invoicing_en",
+    note: "the EU framework and a country-by-country summary of invoice requirements",
+  },
+  {
+    label: "IRS — Self-employed individuals tax center",
+    href: "https://www.irs.gov/businesses/small-businesses-self-employed/self-employed-individuals-tax-center",
+    note: "recordkeeping expectations for self-employed people in the United States",
+  },
+  {
+    label: "Stripe — What is an invoice?",
+    href: "https://stripe.com/resources/more/what-is-an-invoice",
+    note: "a plain-language overview of invoices, receipts and payment terms",
+  },
+];
+---
+
+<ToolLayout
+  tool={tool}
+  intro="Fill in the form and watch a finished invoice build itself. Print it, save it as a PDF, or download a self-contained HTML file — all without an account, an upload or a watermark."
+  faqs={faqs}
+  sources={sources}
+  notice="This is a document builder, not legal or tax advice. Invoice requirements vary by country and by whether you are tax-registered. Check your local rules before relying on any template."
+  alternates={[{ locale: "ar", path: "/منشئ-الفواتير/" }]}
+>
+  <Fragment slot="tool">
+    <InvoiceTool locale="en" />
+  </Fragment>
+
+  <Fragment slot="aside">
+    <div class="card">
+      <h2 style="font-size:1.05rem">Also useful for freelancers</h2>
+      <div class="related-list">
+        <a href="/percentage-calculator/"><Icon name="percent" size={16} /> Percentage Calculator</a>
+        <a href="/date-difference-calculator/"><Icon name="calendar" size={16} /> Date Difference Calculator</a>
+        <a href="/word-counter/"><Icon name="type" size={16} /> Word &amp; Character Counter</a>
+        <a href="/image-compressor/"><Icon name="image" size={16} /> Image Compressor</a>
+      </div>
+    </div>
+  </Fragment>
+
+  <h2>An invoice that gets paid is mostly about clarity</h2>
+  <p>
+    An invoice is not paperwork for its own sake. It is the document that tells a client exactly what
+    they bought, how much it cost, and what they need to do next. Most late payments trace back to one
+    of three things: the client cannot tell what the charge is for, the invoice arrives without a due
+    date or payment instructions, or the number and dates make it hard to match against a purchase
+    order. A clean one-page invoice removes all three excuses.
+  </p>
+  <p>
+    The generator above is built around that idea. It shows a real invoice while you type, keeps the
+    arithmetic out of your head, and produces a document that prints properly on A4 rather than a
+    screenshot of a form. When you are finished, the document leaves your browser as a PDF, a
+    standalone HTML file or a small JSON file you can reload next month.
+  </p>
+
+  <h2>What to put on every invoice</h2>
+  <p>
+    The exact list varies by country, but the core is remarkably stable. A buyer needs to know who is
+    billing them, what the invoice is for, how much is due, and when. The form therefore covers:
+  </p>
+  <ul>
+    <li><strong>Seller details</strong> — business name, address, and an email or phone number the client can use if something is wrong.</li>
+    <li><strong>Buyer details</strong> — the legal name of the client and the address their accounts team expects to see.</li>
+    <li><strong>A unique invoice number</strong> — sequential is easiest to defend and easiest to search later.</li>
+    <li><strong>Issue and due dates</strong> — the day the invoice was raised and the last day it can be paid without a follow-up.</li>
+    <li><strong>Line items</strong> — a description a non-specialist can understand, plus quantity and unit price.</li>
+    <li><strong>Totals</strong> — subtotal, discount, tax and the final amount due, in one currency.</li>
+    <li><strong>Payment instructions</strong> — bank details, a payment link, or simply “pay within 14 days by transfer”.</li>
+  </ul>
+  <p>
+    If you are registered for VAT, GST or a local sales tax, add your tax identification number and a
+    separate tax line. Several jurisdictions also require the buyer’s tax number, the tax rate applied,
+    and a note explaining any exemption. The tool gives you a label and a rate, which covers the common
+    single-rate case; it deliberately does not pretend to handle multi-rate tax accounting.
+  </p>
+
+  <h2>Numbering, dates and payment terms</h2>
+  <p>
+    Invoice numbers only need to be unique and consistent. A pattern such as
+    <code>INV-2026-0001</code> is easy to sort, easy to quote in an email and easy to continue next
+    year. Avoid reusing a number after a cancelled invoice: issue a credit note or mark the original
+    as void instead, so the sequence still tells the truth.
+  </p>
+  <p>
+    On dates, the useful distinction is between the issue date and the due date. “Net 14” means the
+    client has fourteen days from the issue date; “due on receipt” means immediately. Pick terms you
+    can actually enforce, state them on the invoice, and repeat them in the email that carries the
+    document. A due date that appears only in your head is not a payment term.
+  </p>
+  <p>
+    Late-payment interest is a separate legal question. In the UK, for example, businesses can claim
+    statutory interest on overdue commercial invoices, while other countries set different rules or
+    require the rate to be agreed in the contract. If you want to charge interest, say so explicitly
+    in your terms rather than adding an unexplained line to the total.
+  </p>
+
+  <h2>Tax and currency: where local rules bite</h2>
+  <p>
+    Two invoices can look identical and be treated completely differently by a tax authority. A
+    domestic sale to a consumer, a VAT-registered business-to-business sale, and a cross-border
+    service each carry different obligations. The rate box here is a calculator, not a compliance
+    check: it multiplies one rate by one subtotal. Real VAT rules can require per-line rates, reverse
+    charge wording, an exemption reference, or a conversion into the local currency using a specific
+    exchange rate.
+  </p>
+  <p>
+    Currency is similarly local. If you invoice in a currency other than your own, check whether your
+    accountant needs the tax amount restated in the local currency and on which date the exchange
+    rate is taken. The selector converts nothing — it only formats the numbers you enter — so the
+    amount you type is the amount the client will see.
+  </p>
+  <div class="callout callout--warn">
+    <p>
+      When in doubt, ask an accountant in your own jurisdiction. The cost of one question is almost
+      always lower than the cost of reissuing a year of non-compliant invoices.
+    </p>
+  </div>
+
+  <h2>Invoice, receipt or quote?</h2>
+  <p>
+    The three documents do different jobs. A <strong>quote</strong> or estimate proposes a price before
+    work starts and is not a demand for payment. An <strong>invoice</strong> is issued after a supply
+    and asks for payment. A <strong>receipt</strong> confirms that payment has already been received.
+    Sending an invoice before the work is delivered, or calling a receipt an invoice, creates
+    confusion that shows up months later in a client’s accounts department.
+  </p>
+  <p>
+    The same layout can serve as a receipt if you change the title and add “Paid in full” with the
+    payment date, but the cleanest habit is to keep the two separate. If a client needs proof of
+    payment, send a short receipt referencing the invoice number rather than rewriting the invoice.
+  </p>
+
+  <h2>Print, PDF or HTML — and keeping your own copy</h2>
+  <p>
+    There is no hidden PDF library here, and that is deliberate: the print window is generated from
+    the same HTML and CSS you see in the preview, so what you checked on screen is what the printer
+    receives. Choose <strong>Print / Save PDF</strong> and set the destination to “Save as PDF”. The
+    page is styled for A4 with 14 mm margins and the site header, footer and controls are not part of
+    the printed document.
+  </p>
+  <p>
+    <strong>Download HTML</strong> writes a single file with the invoice markup and its styles
+    embedded. It opens in any browser without this website, which makes it a practical archive copy
+    or something you can attach to an email. <strong>Save JSON</strong> is the working copy: it
+    stores the fields rather than the layout, so you can reload it, change the number and dates, and
+    issue the next invoice in seconds.
+  </p>
+  <p>
+    One limitation worth stating plainly: this site does not keep a copy for you. There is no account
+    and no database, so closing the tab discards the form. Download the PDF or the JSON before you
+    move on.
+  </p>
+</ToolLayout>

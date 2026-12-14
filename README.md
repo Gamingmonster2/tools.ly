@@ -6,6 +6,8 @@ Every tool runs entirely on the visitor's device. There is no server-side code, 
 no account system and no upload — which is why the whole thing can be hosted for free as static
 files and why it keeps working offline once a page is open.
 
+Growth, promotion and monetization: see [`GROWTH-PLAN.md`](GROWTH-PLAN.md).
+
 ## Stack
 
 | Concern | Choice |
