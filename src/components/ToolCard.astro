@@ -8,7 +8,12 @@ interface Props {
 const { tool } = Astro.props;
 ---
 
-<a class="tool-card" href={urlOf(tool)}>
+<a
+  class="tool-card"
+  href={urlOf(tool)}
+  data-cat={tool.category}
+  data-search={`${tool.nav ?? tool.title} ${tool.description} ${(tool.keywords ?? []).join(" ")}`}
+>
   <span class="tool-card__icon" aria-hidden="true"><Icon name={tool.icon} size={20} /></span>
   <span>
     <span class="tool-card__title">{tool.nav ?? tool.title}</span>

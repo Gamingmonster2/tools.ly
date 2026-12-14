@@ -31,6 +31,7 @@ export type ArCategoryId =
   | "text"
   | "time"
   | "math"
+  | "business"
   | "files"
   | "fonts"
   | "religion"
@@ -40,6 +41,7 @@ export const arCategories: { id: ArCategoryId; label: string; blurb: string }[] 
   { id: "text", label: "النصوص العربية", blurb: "عدّ، تنظيف، تشكيل وتحويل النصوص العربية." },
   { id: "time", label: "التاريخ والوقت", blurb: "التقويم الهجري، الأعمار، الفروق بين التواريخ." },
   { id: "math", label: "الحاسبات", blurb: "حاسبات يومية: الخصم، النسبة، القروض." },
+  { id: "business", label: "الأعمال والفواتير", blurb: "فواتير وإيصالات وعروض أسعار جاهزة للطباعة." },
   { id: "files", label: "الملفات والصور", blurb: "PDF والصور، بلا رفع إلى أي خادم." },
   { id: "fonts", label: "الخطوط والتصميم", blurb: "معاينة الخطوط العربية ولوحات الألوان." },
   { id: "religion", label: "أدوات دينية", blurb: "مواقيت، تقويم، وأدوات مرتبطة بالعبادات." },
@@ -134,6 +136,32 @@ export const arTools: ArTool[] = [
     ],
     published: "2026-10-15",
     publishedTime: "19:05",
+  },
+  {
+    // Intent: BUSINESS PAPERWORK. The English edition has the same engine, but this page
+    // is written for Arabic speakers rather than translated from the English one, and the
+    // invoice document itself renders RTL with Arabic labels.
+    slug: "منشئ-الفواتير",
+    title: "منشئ الفواتير المجاني — أنشئ فاتورة احترافية واطبعها أو حوّلها إلى PDF",
+    nav: "منشئ الفواتير",
+    description:
+      "أنشئ فاتورة عربية أو إنجليزية مجاناً: بنود وكميات وأسعار، ضريبة وخصم، وأكثر من 25 عملة، مع معاينة مباشرة وتصدير PDF أو HTML أو JSON — بلا تسجيل وبلا رفع لبياناتك.",
+    category: "business",
+    icon: "receipt",
+    status: "live",
+    keywords: [
+      "منشئ فواتير",
+      "انشاء فاتورة",
+      "نموذج فاتورة",
+      "فاتورة PDF",
+      "برنامج فواتير مجاني",
+      "فاتورة عربية",
+      "عمل فاتورة",
+      "فاتورة جاهزة",
+    ],
+    published: "2026-12-14",
+    publishedTime: "10:30",
+    enSlug: "invoice-generator",
   },
   {
     slug: "إزالة-التشكيل",

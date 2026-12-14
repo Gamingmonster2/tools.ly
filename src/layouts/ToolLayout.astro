@@ -24,9 +24,11 @@ interface Props {
   sources?: SourceItem[];
   /** Rendered above the tool, e.g. a privacy notice. */
   notice?: string;
+  /** Genuine counterparts in other languages, for reciprocal hreflang. */
+  alternates?: { locale: "en" | "ar"; path: string }[];
 }
 
-const { tool, intro, faqs = [], sources = [], notice } = Astro.props;
+const { tool, intro, faqs = [], sources = [], notice, alternates = [] } = Astro.props;
 const category = categories.find((c) => c.id === tool.category);
 const related = relatedTools(tool);
 const pageUrl = urlOf(tool);
@@ -72,7 +74,7 @@ const jsonLd: Record<string, unknown>[] = [
 ];
 ---
 
-<Base title={tool.title} description={tool.description} canonical={pageUrl} jsonLd={jsonLd}>
+<Base title={tool.title} description={tool.description} canonical={pageUrl} alternates={alternates} jsonLd={jsonLd}>
   <div class="container">
     <Breadcrumbs
       items={[
